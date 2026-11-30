@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pusula — LGS Adaptif Çalışma Koçu</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <aside>
+    <a class="brand" href="#overview" data-go="overview">🧭 <span>Pusula<small>LGS ADAPTİF KOÇ</small></span></a>
+    <div class="nav-caption">ÇALIŞMA ALANI</div>
+    <nav>
+      <button class="active" data-view="overview">Genel bakış</button>
+      <button data-view="plan">Haftalık plan</button>
+      <button data-view="exam">Deneme güncelle</button>
+      <button data-view="resources">Kaynak önerileri</button>
+      <button data-view="parent">Veli raporu</button>
+      <button data-view="method">Model ve sonuçlar</button>
+    </nav>
+    <div class="side-note">
+      <span>DİNAMİK PROGRAM MOTORU</span><br>
+      Her blok <b>45 dk</b> ders + <b>15 dk</b> mola içerir. Çalışma süresi öğrencinin netine göre otomatik uyarlanır.
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div><b>Pusula</b> <span class="crumb">/ Genel bakış</span></div>
+      <span class="badge">XGBoost sınıflandırıcı + Ridge regresör (5-katlı CV) · YBS437</span>
+    </header>
+
+    <div class="toolbar">
+      <label>Demo Öğrenci:
+        <select id="student"></select>
+      </label>
+      <label>Haftalık Çalışma Süresi:
+        <select id="target">
+          <option value="auto" selected>Otomatik (AI Net Önerisi)</option>
+          <option value="4.5">4,5 saat / hafta (6 blok)</option>
+          <option value="6">6 saat / hafta (8 blok)</option>
+          <option value="7.5">7,5 saat / hafta (10 blok)</option>
+          <option value="9">9 saat / hafta (12 blok)</option>
+          <option value="10.5">10,5 saat / hafta (14 blok)</option>
+          <option value="12">12 saat / hafta (16 blok)</option>
+          <option value="13.5">13,5 saat / hafta (18 blok)</option>
+          <option value="15">15 saat / hafta (20 blok)</option>
+        </select>
+      </label>
+      <span id="status">Başlatılıyor…</span>
+    </div>
+
+    <section id="overview" class="view">
+      <div class="hero">
+        <div>
+          <span class="eyebrow">KİŞİSELLEŞTİRİLMİŞ LGS YOL HARİTASI</span>
+          <h1>Eksik konulara odaklanan,<br>netlerine göre esneyen plan.</h1>
+          <p id="hero-recommendation">Öğrencinin toplam neti ve zayıf ders dağılımı analiz edilerek haftalık ve günlük çalışma süresi dinamik olarak hesaplanır.</p>
+          <div class="actions">
+            <button class="primary" data-go="plan">Haftalık Planı Gör</button>
+            <button class="secondary" data-go="exam">Yeni Deneme Gir</button>
+          </div>
+        </div>
+        <div class="orbit">
+          <div class="orbit-inner"><span id="orbit-hours">-</span><small>SAAT / HAFTA</small></div>
+          <div class="float-label" id="orbit-daily">Günlük ort. - saat</div>
+        </div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="columns">
+        <div class="card">
+          <div class="card-head">
+            <h2>Ders Bazlı Net ve Destek Durumu</h2>
+            <span>%60 eşik ve XGBoost olasılığı</span>
+          </div>
+          <div id="subjects"></div>
+        </div>
+
+        <div class="card focus">
+          <span class="badge">HAFTANIN ODAĞI</span>
+          <h2 id="focus-title">-</h2>
+          <p id="focus-text">-</p>
+          <div class="rest" id="recommended-box">
+            Önerilen Tempo: <b id="rec-hours-text">-</b>
+          </div>
+          <button class="primary" data-go="exam">Deneme Netlerini Güncelle</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="plan" class="view" hidden>
+      <div class="page-title">
+        <h1>Haftalık Çalışma Planı</h1>
+        <p id="plan-summary">-</p>
+      </div>
+      <div class="actions">
+        <button class="secondary" id="csv">CSV Olarak İndir</button>
+        <button class="secondary print">Yazdır / PDF</button>
+      </div>
+      <div class="calendar" id="calendar"></div>
+      <div class="notice">
+        <b>Korunan Zaman Kısıtları:</b> Hafta içi 08.00–16.00 okul/yol, her akşam 20.00–22.00 dinlenme ve 22.00–07.00 uyku saatleri kesinlikle korunur.
+      </div>
+    </section>
+
+    <section id="exam" class="view" hidden>
+      <div class="page-title">
+        <h1>Deneme Güncelle ve Süreyi Yeniden Hesapla</h1>
+        <p>Yeni deneme netlerini girdiğinde hem haftalık/günlük çalışma saati önerisi hem de ders blok dağılımı anında güncellenir.</p>
+      </div>
+      <form id="exam-form" class="card">
+        <div class="input-grid" id="inputs"></div>
+        <div class="actions" style="margin-top:24px">
+          <button type="submit" class="primary">Denemeyi Kaydet ve Planı Güncelle</button>
+        </div>
+        <div id="change" class="notice" hidden></div>
+      </form>
+    </section>
+
+    <section id="resources" class="view" hidden>
+      <div class="page-title">
+        <h1>Ders Bazlı Çalışma ve Kaynak Önerileri</h1>
+        <p>Modelin destek önerdiği derslere göre 45 dakikalık blok içi uygulama akışı.</p>
+      </div>
+      <div class="resource-grid" id="resource-list"></div>
+    </section>
+
+    <section id="parent" class="view" hidden>
+      <div class="page-title">
+        <h1>Veli Bilgilendirme Özeti</h1>
+        <p>Öğrencinin güncel çalışma süresi ve öncelikli dersleri hakkında sade özet.</p>
+      </div>
+      <div class="actions" style="margin-bottom:20px">
+        <button class="secondary print">Raporu Yazdır / PDF</button>
+      </div>
+      <article class="card report" id="parent-text"></article>
+    </section>
+
+    <section id="method" class="view" hidden>
+      <div class="page-title">
+        <h1>Model Performansı ve Metodoloji</h1>
+        <p>1.000 öğrencilik veri seti · zayıf ders tespiti: XGBoost sınıflandırıcılar · toplam net tahmini: 5-katlı çapraz doğrulama ile seçilen Ridge regresör.</p>
+      </div>
+      <div class="card table-wrap" id="metrics"></div>
+    </section>
+
+    <footer>
+      <span>Pusula LGS Adaptif Çalışma Koçu · Dinamik Saat & Ders Planlama Prototipi</span>
+      <span>45 dk çalışma + 15 dk blok molası · Kısıt ihlali kontrolü aktif</span>
+    </footer>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
